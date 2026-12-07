@@ -1,8 +1,59 @@
-import React from 'react';
-import { SafeAreaView, ScrollView, View, Text, TextInput, Pressable, StyleSheet, Switch } from 'react-native';
-import BarraInferior from '../components/BarraInferior';
+import React, { useState, useEffect } from 'react';
+import { SafeAreaView, ScrollView, View, Text, TextInput, Pressable, Alert, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
+import { obtenerAdmins, cambiarEstadoAdmin, crearAdmin } from '../services/adminService';
+
 
 export default function AdminAdministradoresScreen() {
+  const [nombreNuevo, setNombreNuevo] = useState('');
+  const [correoNuevo, setCorreoNuevo] = useState('');
+  const [contrasenaNueva, setContrasenaNueva] = useState('');
+
+  const [admins, setAdmins] = useState([]);
+  const [buscar, setBuscar] = useState('');
+
+  async function cargar() {
+    const lista = await obtenerAdmins();
+    setAdmins(lista);
+  }
+
+  useEffect(() => {
+    cargar();
+  }, []);
+
+  async function guardarAdministrador() {
+    try {
+      await crearAdmin(nombreNuevo, correoNuevo, contrasenaNueva);
+
+      Alert.alert('Listo', 'Administrador creado');
+
+      setNombreNuevo('');
+      setCorreoNuevo('');
+      setContrasenaNueva('');
+
+      await cargar();
+    } catch (error) {
+      Alert.alert('Error', error.message);
+    }
+  }
+
+  async function cambiarEstado(admin) {
+    try {
+      await cambiarEstadoAdmin(admin);
+      await cargar();
+    } catch (error) {
+      Alert.alert('Error', error.message);
+    }
+  }
+
+  const activos = admins.filter((a) => a.activo === 1).length;
+  const suspendidos = admins.length - activos;
+
+  const lista = admins.filter((a) =>
+    a.nombre.toLowerCase().includes(buscar.toLowerCase()) ||
+    a.correo.toLowerCase().includes(buscar.toLowerCase())
+  );
+
   return (
     <SafeAreaView style={estilos.contenedor}>
       <View style={estilos.barraArriba}>
@@ -15,15 +66,17 @@ export default function AdminAdministradoresScreen() {
 
         <View style={estilos.resumen}>
           <View style={estilos.cajaResumen}>
-            <Text style={estilos.numero}>4</Text>
+            <Text style={estilos.numero}>{admins.length}</Text>
             <Text style={estilos.textoChico}>Total</Text>
           </View>
+
           <View style={estilos.cajaResumen}>
-            <Text style={estilos.numero}>3</Text>
+            <Text style={estilos.numero}>{activos}</Text>
             <Text style={estilos.textoChico}>Activos</Text>
           </View>
+
           <View style={estilos.cajaResumen}>
-            <Text style={estilos.numero}>1</Text>
+            <Text style={estilos.numero}>{suspendidos}</Text>
             <Text style={estilos.textoChico}>Suspendidos</Text>
           </View>
         </View>
@@ -32,102 +85,97 @@ export default function AdminAdministradoresScreen() {
           <Text style={estilos.subtitulo}>Nuevo administrador</Text>
 
           <Text style={estilos.label}>Nombre completo</Text>
-          <TextInput style={estilos.input} placeholder="Escribe el nombre completo" />
+          <TextInput
+            style={estilos.input}
+            placeholder="Escribe el nombre completo"
+            value={nombreNuevo}
+            onChangeText={setNombreNuevo}
+          />
 
-          <Text style={estilos.label}>Correo</Text>
-          <TextInput style={estilos.input} placeholder="Escribe el correo" keyboardType="email-address" autoCapitalize="none" />
+          <Text style={estilos.label}>Correo electrónico</Text>
+          <TextInput
+            style={estilos.input}
+            placeholder="Escribe el correo"
+            keyboardType="email-address"
+            autoCapitalize="none"
+            value={correoNuevo}
+            onChangeText={setCorreoNuevo}
+          />
 
-          <Text style={estilos.label}>Contraseña temporal</Text>
-          <TextInput style={estilos.input} placeholder="Escribe una contraseña" secureTextEntry />
+          <Text style={estilos.label}>Contraseña</Text>
+          <TextInput
+            style={estilos.input}
+            placeholder="Escribe una contraseña"
+            secureTextEntry
+            value={contrasenaNueva}
+            onChangeText={setContrasenaNueva}
+          />
 
-          <Pressable style={estilos.botonGuardar}>
-            <Text style={estilos.textoGuardar}>Guardar administrador</Text>
+          <Pressable
+            style={estilos.botonGuardar}
+            onPress={guardarAdministrador}
+          >
+            <Text style={estilos.textoGuardar}>
+              Guardar administrador
+            </Text>
           </Pressable>
         </View>
 
         <Text style={estilos.subtitulo}>Lista de administradores</Text>
-        <TextInput style={estilos.buscador} placeholder="Buscar por nombre o correo" />
 
-        <View style={estilos.tarjeta}>
-          <View style={estilos.fila}>
-            <View>
-              <Text style={estilos.nombre}>Alexa Arellano</Text>
-              <Text style={estilos.textoChico}>alexa@correo.com</Text>
-            </View>
-            <Text style={estilos.etiquetaSuper}>Super admin</Text>
-          </View>
-          <View style={estilos.fila}>
-            <View style={estilos.fila}>
-              <Text style={estilos.textoChico}>Activo </Text>
-            </View>
-          </View>
-        </View>
+        <TextInput
+          style={estilos.buscador}
+          placeholder="Buscar por nombre o correo"
+          value={buscar}
+          onChangeText={setBuscar}
+        />
 
-        <View style={estilos.tarjeta}>
-          <View style={estilos.fila}>
-            <View>
-              <Text style={estilos.nombre}>Danilo Hernández</Text>
-              <Text style={estilos.textoChico}>danilo@correo.com</Text>
-            </View>
-            <Text style={estilos.etiquetaAdmin}>Administrador</Text>
-          </View>
-          <View style={estilos.fila}>
+        {lista.map((a) => (
+          <View key={a.id} style={estilos.tarjeta}>
             <View style={estilos.fila}>
-              <Text style={estilos.textoChico}>Activo </Text>
-            </View>
-            <View style={estilos.fila}>
-              <Pressable style={estilos.botonEliminar}>
-                <Text style={estilos.textoEliminar}>Desactivar Cuenta</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
+              <View>
+                <Text style={estilos.nombre}>{a.nombre}</Text>
+                <Text style={estilos.textoChico}>{a.correo}</Text>
+              </View>
 
-        <View style={estilos.tarjeta}>
-          <View style={estilos.fila}>
-            <View>
-              <Text style={estilos.nombre}>Emilio Rivera</Text>
-              <Text style={estilos.textoChico}>emilio@correo.com</Text>
+              {a.rol === 'super' ? (
+                <Text style={estilos.etiquetaSuper}>Super admin</Text>
+              ) : a.activo === 1 ? (
+                <Text style={estilos.etiquetaAdmin}>Administrador</Text>
+              ) : (
+                <Text style={estilos.etiquetaSuspendido}>Suspendido</Text>
+              )}
             </View>
-            <Text style={estilos.etiquetaAdmin}>Administrador</Text>
-          </View>
-          <View style={estilos.fila}>
-            <View style={estilos.fila}>
-              <Text style={estilos.textoChico}>Activo </Text>
-            </View>
-            <View style={estilos.fila}>
-              <Pressable style={estilos.botonEliminar}>
-                <Text style={estilos.textoEliminar}>Desactivar Cuenta</Text>
-              </Pressable>
-            </View>
-          </View>
-        </View>
 
-        <View style={estilos.tarjeta}>
-          <View style={estilos.fila}>
-            <View>
-              <Text style={estilos.nombre}>Luis Herrera</Text>
-              <Text style={estilos.textoChico}>luis@correo.com</Text>
-            </View>
-            <Text style={estilos.etiquetaSuspendido}>Suspendido</Text>
-          </View>
-          <View style={estilos.fila}>
             <View style={estilos.fila}>
-              <Text style={estilos.textoChico}>Suspendido </Text>
-            </View>
-            <View style={estilos.fila}>
-              <Pressable style={estilos.botonEliminar}>
-                <Text style={estilos.textoEliminar}>Desactivar Cuenta</Text>
-              </Pressable>
+              <Text style={estilos.textoChico}>
+                {a.activo === 1 ? 'Activo' : 'Suspendido'}
+              </Text>
+
+              {a.rol !== 'super' && (
+                <Pressable
+                  style={estilos.botonEliminar}
+                  onPress={() => cambiarEstado(a)}
+                >
+                  <Text style={estilos.textoEliminar}>
+                    {a.activo === 1 ? 'Desactivar cuenta' : 'Activar cuenta'}
+                  </Text>
+                </Pressable>
+              )}
             </View>
           </View>
-        </View>
+        ))}
+
+        {lista.length === 0 && (
+          <Text style={estilos.textoChico}>
+            No se encontraron administradores.
+          </Text>
+        )}
       </ScrollView>
-
-      <BarraInferior tipo="admin" />
     </SafeAreaView>
   );
 }
+
 
 const estilos = StyleSheet.create({
   contenedor: { flex: 1, backgroundColor: '#F4F8F7', paddingTop: 30 },

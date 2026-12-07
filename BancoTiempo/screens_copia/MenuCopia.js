@@ -19,6 +19,7 @@ import AdminReportesScreen from './AdminReportesScreen';
 import AdminSupervisionScreen from './AdminSupervisionScreen';
 import AdminGestionScreen from './AdminGestionScreen';
 import AdminAdminScreen from './AdminAdminScreen';
+import AdminCategoriaScreen from './AdminCategoriaScreen';
 
 export default function Menu() {
   const [screen, setScreen] = useState('Menu');
@@ -58,6 +59,8 @@ export default function Menu() {
       return <AdminSupervisionScreen />;
     case 'AG':
       return <AdminGestionScreen />;
+    case 'ACA':
+      return <AdminCategoriaScreen />;
     case 'AAA':
       return <AdminAdminScreen />;
     case 'Menu':
@@ -89,6 +92,7 @@ export default function Menu() {
           <Button title="Supervisión" onPress={() => setScreen('AS')} />
           <Button title="Gestión de Categorías" onPress={() => setScreen('AG')} />
           <Button title="Administradores" onPress={() => setScreen('AAA')} />
+          <Button title="Categorías" onPress={() => setScreen('ACA')} />
         </ScrollView>
       );
   }
